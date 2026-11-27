@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { TARIFA_VERSION_NUEVA, calcularCobros } from "@/lib/tarifas";
+import { TARIFA_VERSION_NUEVA, calcularCobros, rolDeRegistro } from "@/lib/tarifas";
 
 interface AuthData {
   role: string;
@@ -27,6 +27,7 @@ interface Registro {
   tarifa_version?: number | null;
   es_entrenamiento?: boolean | null;
   creado?: string | null;
+  rol?: string | null;
 }
 
 interface Comprobante {
@@ -116,9 +117,11 @@ export default function GestionarComprobantes() {
           // Sesiones anteriores: mismo cálculo de siempre. Sesiones nuevas: reglas con tope.
           const viejas = regs.filter((r) => r.tarifa_version !== TARIFA_VERSION_NUEVA);
           const nuevas = regs.filter((r) => r.tarifa_version === TARIFA_VERSION_NUEVA);
-          const monto =
-            (rolC === "Socio" ? viejas.length * 350 : viejas.length * 250) +
-            calcularCobros(nuevas, rolC).total;
+          const montoViejas = viejas.reduce(
+            (suma, r) => suma + (rolDeRegistro(r.rol, rolC) === "Socio" ? 350 : 250),
+            0
+          );
+          const monto = montoViejas + calcularCobros(nuevas, rolC).total;
 
           comprobantesCalculados.push({
             id: email,

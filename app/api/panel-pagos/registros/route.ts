@@ -91,10 +91,19 @@ export async function POST(request: NextRequest) {
     );
     const entrenamiento = esEntrenamiento(pacienteInfo?.lesion);
 
+    // Rol del usuario en el momento de la carga: queda fijo para esta sesión.
+    const { data: usuarioInfo } = await supabase
+      .from("usuarios")
+      .select("rol")
+      .eq("email", email)
+      .limit(1);
+    const rolSesion = usuarioInfo?.[0]?.rol || null;
+
     const registroNuevo = {
       ...registro,
       tarifa_version: TARIFA_VERSION_NUEVA,
       es_entrenamiento: entrenamiento,
+      rol: rolSesion,
     };
 
     console.log("Intentando insertar registro:", registroNuevo);
@@ -105,7 +114,7 @@ export async function POST(request: NextRequest) {
       .insert([registroNuevo])
       .select();
 
-    if (regError && /tarifa_version|es_entrenamiento/.test(regError.message || "")) {
+    if (regError && /tarifa_version|es_entrenamiento|rol/.test(regError.message || "")) {
       ({ data: regData, error: regError } = await supabase
         .from("registros")
         .insert([registro])

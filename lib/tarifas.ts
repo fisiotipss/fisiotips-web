@@ -67,12 +67,38 @@ export type RegistroCobro = {
   tarifa_version?: number | null;
   es_entrenamiento?: boolean | null;
   creado?: string | null;
+  rol?: string | null;
 };
+
+export function rolDeRegistro(rol: string | null | undefined, fallback: "Fisio" | "Socio"): "Fisio" | "Socio" {
+  if (rol === "Socio") return "Socio";
+  if (rol === "Fisio") return "Fisio";
+  return fallback;
+}
 
 export type DetalleCobro = { fecha: string; hora: string; pacientes: number; precio: number };
 
 // Cobros de un usuario. Sesiones viejas: fórmula original. Sesiones nuevas (clínica): reglas con tope.
-export function calcularCobros(regs: RegistroCobro[], rol: "Fisio" | "Socio") {
+// Cada sesión se cobra con el rol que tenía su usuario al cargarla (campo rol); si no lo tiene, usa fallback.
+export function calcularCobros(regs: RegistroCobro[], fallback: "Fisio" | "Socio") {
+  const montoPorRegistro = new Map<string, number>();
+  const detalles: DetalleCobro[] = [];
+  const porRol = new Map<"Fisio" | "Socio", RegistroCobro[]>();
+  regs.forEach((r) => {
+    const rr = rolDeRegistro(r.rol, fallback);
+    if (!porRol.has(rr)) porRol.set(rr, []);
+    porRol.get(rr)!.push(r);
+  });
+  porRol.forEach((lista, rol) => {
+    const sub = calcularCobrosPorRol(lista, rol);
+    sub.detalles.forEach((d) => detalles.push(d));
+    sub.montoPorRegistro.forEach((v, k) => montoPorRegistro.set(k, v));
+  });
+  const total = detalles.reduce((s, d) => s + d.precio, 0);
+  return { detalles, total, montoPorRegistro };
+}
+
+function calcularCobrosPorRol(regs: RegistroCobro[], rol: "Fisio" | "Socio") {
   const esSocio = rol === "Socio";
   const viejas = regs.filter((r) => r.tarifa_version !== TARIFA_VERSION_NUEVA);
   const nuevas = regs.filter((r) => r.tarifa_version === TARIFA_VERSION_NUEVA && r.tipo === "clinica");

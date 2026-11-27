@@ -87,7 +87,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const { email, nombre, telefono, banco, nro_cuenta, sucursal } =
+    const { email, nombre, telefono, banco, nro_cuenta, sucursal, rol } =
       await request.json();
 
     if (!email) {
@@ -99,7 +99,14 @@ export async function PATCH(request: NextRequest) {
 
     const { data, error } = await supabase
       .from("usuarios")
-      .update({ nombre, telefono, banco, nro_cuenta, sucursal })
+      .update({
+        nombre,
+        telefono,
+        banco,
+        nro_cuenta,
+        sucursal,
+        ...(rol === "Fisio" || rol === "Socio" ? { rol } : {}),
+      })
       .eq("email", email)
       .select();
 

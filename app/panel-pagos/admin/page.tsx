@@ -1101,6 +1101,18 @@ export default function AdminDashboard() {
                 />
               </div>
               <div>
+                <label className="block text-sm font-medium text-[#0f5c4d] mb-1">Rol</label>
+                <select
+                  value={editModal.rol}
+                  onChange={(e) => setEditModal({ ...editModal, rol: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm bg-gray-50"
+                >
+                  <option value="Fisio">Fisio</option>
+                  <option value="Socio">Socio</option>
+                </select>
+                <p className="text-xs text-gray-500 mt-1">El cambio aplica solo a las sesiones que se carguen desde ahora. Las anteriores conservan su cobro.</p>
+              </div>
+              <div>
                 <label className="block text-sm font-medium text-[#0f5c4d] mb-1">Teléfono</label>
                 <input
                   type="tel"
