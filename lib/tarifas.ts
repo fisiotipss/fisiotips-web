@@ -138,6 +138,22 @@ function calcularCobrosPorRol(regs: RegistroCobro[], rol: "Fisio" | "Socio") {
     detalles.push({ fecha, hora, pacientes: n, precio });
   });
 
+  // Domicilios nuevos: tarifa fija, fuera de los topes de clínica.
+  const domicilioNuevos = regs.filter((r) => r.tarifa_version === TARIFA_VERSION_NUEVA && r.tipo !== "clinica");
+  const gruposDom = new Map<string, RegistroCobro[]>();
+  domicilioNuevos.forEach((r) => {
+    const key = `${r.fecha}|${r.tipo}`;
+    if (!gruposDom.has(key)) gruposDom.set(key, []);
+    gruposDom.get(key)!.push(r);
+  });
+  gruposDom.forEach((lista, key) => {
+    const [fecha, tipo] = key.split("|");
+    const esB = tipo === "domicilio_b";
+    const valor = esSocio ? 350 : esB ? 1000 : 700;
+    lista.forEach((r) => montoPorRegistro.set(r.id, valor));
+    detalles.push({ fecha, hora: esB ? "Domicilio B" : "Domicilio A", pacientes: lista.length, precio: valor * lista.length });
+  });
+
   // Sesiones nuevas, por franja horaria
   const franjas = new Map<string, RegistroCobro[]>();
   nuevas.forEach((r) => {
